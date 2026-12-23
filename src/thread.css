@@ -1,0 +1,148 @@
+/* The canvas draws everything; these are the buttons, the scroller and the text log that sit on it. */
+.thread {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.th-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  -webkit-font-smoothing: antialiased;
+}
+.thread button {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: default;
+  border-radius: 26px;
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.thread .th-next {
+  border-radius: 0;
+}
+.thread button:focus {
+  outline: none;
+}
+.thread button:focus-visible {
+  outline: 2px solid #08f;
+  outline-offset: -2px;
+}
+.th-pad {
+  position: absolute;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.th-pad::-webkit-scrollbar {
+  display: none;
+}
+.th-spacer {
+  width: 1px;
+}
+.th-log {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  list-style: none;
+}
+@media (prefers-color-scheme: dark) {
+  .thread {
+    background: #000;
+  }
+}
+
+/* The one button of the first start, with an arrow to it, over the field of the thread. */
+.way {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 18px 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(#fff0, #fff 42%);
+}
+.way[hidden] {
+  display: none;
+}
+.way.first {
+  animation: way-in 0.4s 2.4s backwards;
+}
+@keyframes way-in {
+  from {
+    opacity: 0;
+  }
+}
+.way svg {
+  width: 44px;
+  height: 60px;
+  fill: none;
+  stroke: #0091ff;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: way 1.1s ease-in-out infinite alternate;
+}
+.way button {
+  width: 100%;
+  height: 58px;
+  border: 0;
+  border-radius: 29px;
+  background: #0083ff;
+  color: #fff;
+  font:
+    600 19px -apple-system,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.way button:active {
+  transform: scale(0.97);
+}
+.way.again svg {
+  display: none;
+}
+@keyframes way {
+  to {
+    transform: translateY(9px);
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .way {
+    background: linear-gradient(#0000, #000 42%);
+  }
+  .way button {
+    background: #008fff;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .way svg,
+  .way.first {
+    animation: none;
+  }
+}
+
+/* The made-up year is for a browser and the checks. In the app the list has one line, the reader's own. */
+body[data-native="mac"] li:has(#openSample),
+body:not([data-native="mac"]) li:has(#openMine) {
+  display: none;
+}
