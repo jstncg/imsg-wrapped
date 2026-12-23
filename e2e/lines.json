@@ -1,0 +1,556 @@
+{
+ "one text a minute reads as every minute": "one every minute you were awake. put the phone down.",
+ "nobody is called talkative over a few texts": [
+  "you got 49 back. fair.",
+  "you got 51 back. fair.",
+  "you got 40 back. they owe you 20.",
+  "you got 60 back. they're trying."
+ ],
+ "word of the year copy: the top list": [
+  "what word do i use the most?",
+  "lol.",
+  "19 times, 74% of them to Ana.",
+  "you did not laugh once.",
+  "2. pizza, 9"
+ ],
+ "a bare number is never the answer, and it is said when one has more": "somebody you never saved got 300. who is that.",
+ "most: the story says the numbers of the card, the texts from you": [
+  [
+   "300 texts with Ana, 150 from you.",
+   "more than everyone else combined. just move in together.",
+   "2. Ben, 60"
+  ],
+  60
+ ],
+ "first names only when they are enough": [
+  "200 texts with Ana Li, 100 from you. of course.",
+  "2. Ana Fox, 80\n3. Benjamin, 60"
+ ],
+ "the family line needs a name that says family": [
+  true,
+  true,
+  true,
+  true,
+  false,
+  false,
+  false,
+  false
+ ],
+ "quickest reply copy": [
+  "who do i answer the fastest?",
+  "40 seconds. were you holding the phone?",
+  "the others usually wait 2 hours."
+ ],
+ "sticker: how often, to whom most, also when it is only one": [
+  [
+   "what's my favorite sticker?",
+   "9 times. 6 of them to Ana. they get it."
+  ],
+  [
+   "what's my favorite sticker?",
+   "6 times. we get it."
+  ],
+  [
+   "what's my favorite sticker?",
+   "once, to Ana. so shy."
+  ],
+  [
+   "what's my favorite sticker?",
+   "3 times, 2 of them to Ana. so shy."
+  ],
+  [
+   "what's my favorite sticker?",
+   "3 times. so shy."
+  ]
+ ],
+ "emoji copy": [
+  "what emoji do i use the most?",
+  "😭",
+  "10 times.",
+  "don't hold back.",
+  "1. 😭  10\n2. 👍  7"
+ ],
+ "one emoji is enough": [
+  "what emoji do i use the most?",
+  "😭",
+  "once.",
+  "don't hold back."
+ ],
+ "no answer copy": [
+  "5 in a row to Theo. chill. one was enough.",
+  "took them 5 hours."
+ ],
+ "four in a row are shown as four": [
+  "do i double text?",
+  "you tell me.",
+  "hey",
+  "you up",
+  "hello",
+  "ttyl",
+  "4 in a row to Leo. ok that's allowed."
+ ],
+ "a photo or a link in between is counted and named": [
+  "5 in a row to Leo. i spared you one. chill. one was enough.",
+  "6 in a row to Leo. i spared you one. chill. one was enough.",
+  "6 in a row to Leo. i spared you 2. chill. one was enough."
+ ],
+ "a long run shows the last ten and says so": [
+  "you tell me.",
+  18,
+  "31 in a row to Leo. i spared you 17. chill. one was enough."
+ ],
+ "talking stage copy": [
+  "longest talking stage?",
+  "Theo. out of nowhere, 47 days straight.",
+  "940 texts. then what happened."
+ ],
+ "the talking stage: with quiet days, faded, over for ten days, still on, on for good, a short one, an old friend, and none": [
+  [
+   "Theo. out of nowhere, 43 of 46 days.",
+   "860 texts. then what happened."
+  ],
+  [
+   "Theo. out of nowhere, 46 days straight.",
+   "920 texts. you still talk. good."
+  ],
+  [
+   "Theo. out of nowhere, 46 days straight.",
+   "920 texts, until dec 11. your move."
+  ],
+  [
+   "Theo. out of nowhere, 36 days and counting.",
+   "720 texts. don't fumble."
+  ],
+  [
+   "Theo. out of nowhere, 156 days and counting.",
+   "3,120 texts. that's not a stage anymore."
+  ],
+  [
+   "Theo. 6 days straight.",
+   "120 texts. that was quick."
+  ],
+  [
+   "Theo. 21 days straight.",
+   "420 texts. then what happened."
+  ],
+  [
+   "none this year.",
+   "who has time."
+  ]
+ ],
+ "and in a year with a death: no jokes": [
+  [
+   "Theo. out of nowhere, 46 days straight.",
+   "920 texts. that was a good time."
+  ],
+  [
+   "Theo. out of nowhere, 36 days and counting.",
+   "720 texts. good."
+  ],
+  [
+   "none this year.",
+   "that's okay."
+  ]
+ ],
+ "a year that is over: nothing counts on, and nobody is told what to do about it": [
+  [
+   "Theo. out of nowhere, 36 days straight.",
+   "720 texts. did it last?"
+  ],
+  [
+   "Theo. out of nowhere, 46 days straight.",
+   "920 texts, until dec 11. did it last?"
+  ],
+  [
+   "Theo. out of nowhere, 46 days straight.",
+   "920 texts. then what happened."
+  ],
+  [
+   "none in 2026.",
+   "who has time."
+  ]
+ ],
+ "no emoji and no sticker": [
+  [
+   "what emoji do i use the most?",
+   "none.",
+   "0 in 1,065 texts. so serious."
+  ],
+  [
+   "what's my favorite sticker?",
+   "none.",
+   "they're free, you know."
+  ]
+ ],
+ "fell off copy": [
+  "who fell off?",
+  "Jordan. 94 texts a day in april. now zero."
+ ],
+ "fell off says who wrote last, and calls it over only after two weeks": [
+  "Jordan. 94 texts a day in april. now zero.",
+  "Jordan. 94 texts a day in april. now almost none. say hi."
+ ],
+ "a year that is over claims nothing about what came after it": [
+  [
+   "who fell off?",
+   "Jordan. 94 texts a day in april. by december almost none."
+  ],
+  "620 texts. then what happened.",
+  null
+ ],
+ "best text copy": [
+  "what was my best text?",
+  "this one.",
+  "i fell in the pool",
+  "4 reactions in Crew. we take those."
+ ],
+ "group: the one you write in most, its top three, the funniest by reactions for each text, not one lucky talker": [
+  "who talks the most in Crew?",
+  "you. 600 texts. mute yourself.",
+  "1. you, 600\n2. Ben, 260\n3. Ana, 200"
+ ],
+ "somebody turned off is somebody, and a tie names nobody": [
+  [
+   "who talks the most in Crew?",
+   "somebody. 300 texts. mute them.",
+   "1. somebody, 300\n2. Ben, 200\n3. you, 100"
+  ],
+  null
+ ],
+ "ours: its copy": [
+  "do i have a secret word with someone?",
+  "gremlin.",
+  "in 26 texts with Ana. 1 with everybody else. weirdos."
+ ],
+ "its copy, with the most in one day": [
+  "what do i say all the time?",
+  "42 times, in 3 chats:",
+  "in my defense.",
+  "everyone else combined: 2. it's just you."
+ ],
+ "said by nobody else, never three on a day": [
+  "in my defense.",
+  "nobody else says that. nobody."
+ ],
+ "a shared picture hides it, unless every word is harmless": [
+  [
+   {
+    "quote": "in my defense"
+   },
+   "."
+  ],
+  [
+   "wait literally insane",
+   "."
+  ]
+ ],
+ "left: its copy": [
+  "who did i leave on delivered?",
+  "Ana waited 10 days.",
+  "from may 2 to may 12."
+ ],
+ "without a time of opening it runs until the answer": [
+  4,
+  "from may 1 to may 5."
+ ],
+ "they left you: still delivered counts until today": [
+  20,
+  [
+   "who left me on delivered?",
+   "Ana. 20 days.",
+   "since dec 1. still delivered."
+  ]
+ ],
+ "a skipped slide is gone, also the first one": [
+  [
+   "open",
+   "sent",
+   "most"
+  ],
+  "imsg wrapped"
+ ],
+ "it begins with the people, and the phrase does not stand next to the word": [
+  [
+   "open",
+   "sent",
+   "most",
+   "reacts"
+  ],
+  true
+ ],
+ "nobody is gone back to who was not there before": [
+  "Theo",
+  "3. mostly Theo"
+ ],
+ "a year of two people is two arcs, with no made-up cut": [
+  "sum up my year.",
+  "2 arcs.",
+  "1. mostly Ana\njan 1 to jun 9. 86 a day.",
+  "2. the Ben era\njun 10 to dec 21. 30 a day.",
+  "that's the whole year."
+ ],
+ "back to somebody only when a title has named them before": [
+  [
+   "3 arcs.",
+   "1. mostly Ana",
+   "2. the Ben era",
+   "3. back to Ana"
+  ],
+  [
+   "3 arcs.",
+   "1. the rent era",
+   "2. the Ben months",
+   "3. mostly Ana"
+  ]
+ ],
+ "an arc is named after a word only you said then": [
+  {
+   "word": "rent",
+   "n": 600,
+   "only": 1,
+   "safe": true
+  },
+  "3 arcs."
+ ],
+ "the go-to reply: the word of the year said once more is told as \"again\"": [
+  [
+   "what's my go-to reply?",
+   "120 times:",
+   "bet.",
+   "again. one in every 3 answers. say something new."
+  ],
+  [
+   "what's my go-to reply?",
+   "120 times:",
+   "ok.",
+   "again. say something new."
+  ]
+ ],
+ "answers after an hour and three words: the ghost": [
+  "so what kind of texter am i?",
+  "the ghost.",
+  "you said sorry for answering late 100 times. just answer.",
+  "your average text is 3.3 words. use more."
+ ],
+ "ugh: annoyed, and it swears only at somebody who swears": [
+  [
+   "so what kind of texter am i?",
+   "the hater.",
+   "\"ugh\" 75 times. deep breaths."
+  ],
+  "the hater"
+ ],
+ "exclamation marks and love: sunshine": [
+  "so what kind of texter am i?",
+  "the golden retriever.",
+  "300 exclamation marks. breathe."
+ ],
+ "dates and times: the calendar invite": [
+  "so what kind of texter am i?",
+  "the project manager.",
+  "\"works for me\" 60 times, \"what time\" 60 times. ok boss."
+ ],
+ "long texts: a professional yapper": [
+  "so what kind of texter am i?",
+  "the yapper.",
+  "22 words a text. get to the point.",
+  "you typed 6,600 words in 2026."
+ ],
+ "asks and is not asked: the unpaid therapist": [
+  "so what kind of texter am i?",
+  "the therapist.",
+  "150 questions asked, 0 back. how does that make you feel."
+ ],
+ "groups: the group chat mayor": [
+  "so what kind of texter am i?",
+  "the mayor.",
+  "100% of your texts go to group chats. you talk in 3 of them. leave one."
+ ],
+ "answers in half a minute: chronically online": [
+  "so what kind of texter am i?",
+  "the ipad kid.",
+  "you answer in 30 seconds. do you blink?"
+ ],
+ "writes again before the answer: zero chill": [
+  "so what kind of texter am i?",
+  "the spammer.",
+  "297 times you texted again before they answered. let them type."
+ ],
+ "after midnight: awake for no reason": [
+  "so what kind of texter am i?",
+  "the insomniac.",
+  "300 texts after midnight. take a nap."
+ ],
+ "nothing stands out: normal, or basic with everybody's emoji and word": [
+  [
+   "so what kind of texter am i?",
+   "the undercover cop.",
+   "what are you hiding."
+  ],
+  [
+   "so what kind of texter am i?",
+   "the npc.",
+   "😭 and \"lol\". that's the whole personality."
+  ]
+ ],
+ "the last line names only somebody who is still there, and has a name": [
+  true,
+  false,
+  false,
+  false,
+  false
+ ],
+ "what the slide says": [
+  [
+   "how do i compare to everyone else?",
+   "about top 27% for age 22. respectable.",
+   "half of all 22-year-olds send fewer than 16 a day."
+  ],
+  [
+   "how do i compare to everyone else?",
+   "about 62% of people text more than you. say something.",
+   "half the planet sends more than one a day."
+  ]
+ ],
+ "so is a name of two letters, and a name only a group knows": [
+  [
+   {
+    "quote": "ty"
+   },
+   "."
+  ],
+  [
+   {
+    "quote": "rain"
+   },
+   "."
+  ]
+ ],
+ "a word that is also somebody's name is hidden": [
+  {
+   "quote": "summer"
+  },
+  "."
+ ],
+ "a word everybody uses is not": [
+  "lol",
+  "."
+ ],
+ "robots do not set your streak or what you got back": [
+  20,
+  "Ana",
+  "you got 20 back. fair."
+ ],
+ "a year with nothing sent claims no rate": [
+  "ok be honest, how much did i text in 2026?",
+  "0.",
+  "you got 60 back. they're trying."
+ ],
+ "two messages still make a short story": [
+  "open",
+  "sent",
+  "recap"
+ ],
+ "a word that nobody knows in it: its writer reads it, and there is no joke beside it": [
+  "do i double text?",
+  "you tell me.",
+  "hey",
+  "did the zoning board call",
+  "you up",
+  "hello??",
+  "4 in a row to Leo.",
+  "27 hours later: \"hi\""
+ ],
+ "a rude one has more uses, a name has more, and a rude one stands between": [
+  [
+   "burrito",
+   "word",
+   false,
+   "that i can say out loud.",
+   "2. pizza, 40"
+  ],
+  [
+   "burrito",
+   "name",
+   false,
+   "names don't count.",
+   "2. pizza, 40"
+  ],
+  [
+   "burrito",
+   null,
+   true,
+   "90 times, all of them to Ana.",
+   "pizza, 40"
+  ]
+ ],
+ "in a year with a death there is no wink, not about the word and not about the name": [
+  "of the ones i can say.",
+  "of the ones i can say."
+ ],
+ "the emoji, the word and the hours, in a good year and in a hard one": [
+  [
+   false,
+   "90 times, all of them to Ana.",
+   "we noticed."
+  ],
+  [
+   true,
+   "fair enough.",
+   "makes sense."
+  ]
+ ],
+ "an emoji that goes to one person, to one who went silent, few of them, and many to several": [
+  "lucky Ana.",
+  "softie.",
+  "lucky Ana.",
+  "you love everybody huh."
+ ],
+ "who left whom, when nobody can be sure that the text is harmless: the name, the days and the dates": [
+  [
+   "who did i leave on delivered?",
+   "Leo waited 19 days.",
+   "from oct 28 to nov 16."
+  ],
+  [
+   "who left me on delivered?",
+   "Leo. 19 days.",
+   "from oct 28 to nov 16."
+  ]
+ ],
+ "a number that was never saved keeps its place in the list": "2. somebody you never saved, 300\n3. Ben, 150\n4. Cy, 60",
+ "the sample's slides": [
+  "open",
+  "sent",
+  "most",
+  "reacts",
+  "quick",
+  "left",
+  "leftMe",
+  "double",
+  "word",
+  "group",
+  "groupLoved",
+  "emoji",
+  "reacted",
+  "phrase",
+  "typo",
+  "first",
+  "reply",
+  "sticker",
+  "ours",
+  "talking",
+  "fell",
+  "arcs",
+  "rank",
+  "type",
+  "recap"
+ ],
+ "the sample's phrase": [
+  "what do i say all the time?",
+  "143 times, in 8 chats:",
+  "in my defense.",
+  "everyone else combined: 4. it's just you.",
+  "11 times on jun 3. what happened."
+ ]
+}
