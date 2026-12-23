@@ -1,0 +1,28 @@
+{
+  "name": "imsg-wrapped",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node e2e/serve.mjs",
+    "numbers": "node --no-warnings e2e/numbers.mjs",
+    "e2e": "node --no-warnings e2e/run.mjs",
+    "mac": "bash mac/build.sh",
+    "mac:e2e": "node --no-warnings mac/e2e.mjs",
+    "mac:doors": "bash mac/doors.sh",
+    "check": "bash scripts/check.sh",
+    "format": "prettier --write '{src,e2e,scripts,mac}/*.{js,mjs,css}'"
+  },
+  "prettier": {
+    "printWidth": 130,
+    "quoteProps": "preserve",
+    "objectWrap": "collapse"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2",
+    "prettier": "^3.6.2"
+  }
+}

@@ -1,0 +1,5 @@
+node_modules/
+e2e/out/
+mac/build/
+.DS_Store
+__pycache__/
