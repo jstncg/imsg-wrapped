@@ -1,0 +1,61 @@
+name: Build
+# Builds imsg wrapped from this source on a clean Mac at GitHub and runs the checks. It needs no key and no password of mine.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Make it afternoon
+        run: | # the made-up year ends now, and a check must not run into midnight. This Mac lives in UTC
+          h=$(( (15 - 10#$(date -u +%H) + 36) % 24 - 12 )); zone="Etc/GMT$([ $h -ge 0 ] && echo "-$h" || echo "+${h#-}")"
+          sudo ln -sf "/var/db/timezone/zoneinfo/$zone" /etc/localtime; date
+      - name: Build the app
+        run: bash mac/build.sh
+      - name: Every number and every sentence
+        run: npm ci --no-audit --no-fund --loglevel=error && npm run --silent numbers
+      - name: No other program gets at the messages through it
+        if: success() || failure()
+        run: bash mac/doors.sh "mac/build/imsg wrapped.app"
+      - name: The page in a browser
+        if: success() || failure()
+        run: npx playwright install webkit >/dev/null && node --no-warnings e2e/run.mjs webkit
+      - name: The app, on made-up chats
+        if: success() || failure()
+        run: |
+          which ffmpeg || brew install --quiet ffmpeg
+          node --no-warnings mac/e2e.mjs || true
+          python3 - <<'PY'
+          import json, sys
+          # This Mac is a virtual one, and there a video that was just made shows no first frame. So this check fails here and passes on a real Mac.
+          known = {("share", "when the video is done, the panel shows a picture and never an empty box, and the video over it has its first frame")}
+          results = json.load(open("e2e/out/mac/report.json"))["results"]
+          checks = {(scene, name): value is True for scene, all in results.items() for name, value in all.items() if isinstance(value, (bool, dict))}
+          bad = [c for c, good in checks.items() if not good and c not in known]
+          print(sum(checks.values()), "of", len(checks), "checks passed; failed:", bad or "none but the known one")
+          sys.exit(bool(bad) or len(checks) < 100)
+          PY
+      - name: Pack it
+        run: ditto -c -k --keepParent "mac/build/imsg wrapped.app" imsg-wrapped.zip && shasum -a 256 imsg-wrapped.zip | tee imsg-wrapped.zip.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: imsg-wrapped
+          path: imsg-wrapped.zip*
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks
+          path: |
+            e2e/out/**/report.json
+            e2e/out/**/*.png
+          if-no-files-found: ignore
