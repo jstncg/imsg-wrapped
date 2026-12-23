@@ -1,0 +1,20 @@
+name: Something is wrong
+description: A wrong number, a sentence that does not fit, a crash
+body:
+  - type: markdown
+    attributes:
+      value: "**Everybody can read this page.** Please leave out real names, numbers and texts, also in pictures."
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      placeholder: I clicked ..., I expected ..., and I saw ...
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Which macOS, and which version of the app?
+      placeholder: "macOS 27.3, imsg wrapped 1.0 (click imsg wrapped in Applications and press ⌘I)"
+    validations:
+      required: true
