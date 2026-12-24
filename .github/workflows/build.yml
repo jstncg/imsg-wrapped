@@ -20,6 +20,11 @@ jobs:
         run: | # the made-up year ends now, and a check must not run into midnight. This Mac lives in UTC
           h=$(( (15 - 10#$(date -u +%H) + 36) % 24 - 12 )); zone="Etc/GMT$([ $h -ge 0 ] && echo "-$h" || echo "+${h#-}")"
           sudo ln -sf "/var/db/timezone/zoneinfo/$zone" /etc/localtime; date
+      - name: Can this Mac draw?
+        run: | # some of these virtual Macs show an empty page in every app. There the checks draw in plain memory
+          sw_vers; swiftc -O e2e/can-draw.swift -o /tmp/can-draw
+          /tmp/can-draw > /tmp/can-draw.txt; cat /tmp/can-draw.txt; grep -qE "can draw: (yes|no)" /tmp/can-draw.txt
+          if grep -q "can draw: no" /tmp/can-draw.txt; then echo WRAPPED_E2E_MEMORY=1 >> "$GITHUB_ENV"; echo "::warning::This Mac cannot draw, in any app. The checks draw in plain memory, so they do not test the usual way."; fi
       - name: Build the app
         run: bash mac/build.sh
       - name: Every number and every sentence

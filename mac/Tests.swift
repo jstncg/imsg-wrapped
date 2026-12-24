@@ -24,8 +24,6 @@ import WebKit
         nonisolated static let downloads = env["WRAPPED_E2E_OUT"].map { URL(fileURLWithPath: $0) }
         // a made-up ~/Library, for the file with the photo of the Apple Account
         nonisolated static let library = env["WRAPPED_E2E_LIBRARY"].map { URL(fileURLWithPath: $0) }
-        // what the reader clicks in the picker, which a test never shows
-        nonisolated static let photo = env["WRAPPED_E2E_PHOTO"].flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }
         private static var running = false
 
         /// Where the made-up chats and contacts of a test lie. A test build does not know the real place: without a path it
@@ -204,6 +202,13 @@ import WebKit
             let moves =
                 "{ const real = matchMedia.bind(window); window.matchMedia = (q) => (/prefers-reduced-motion/.test(q) ? { matches: false, media: q, addEventListener() {}, removeEventListener() {} } : real(q)); }"
             told.addUserScript(WKUserScript(source: moves, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            // WRAPPED_E2E_MEMORY: some of GitHub's virtual Macs cannot draw a canvas the usual way, whatever app it is
+            // (e2e/can-draw.swift). There each one is drawn in plain memory.
+            if env["WRAPPED_E2E_MEMORY"] != nil {
+                let memory =
+                    "{ const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, how) { return real.call(this, kind, { ...how, willReadFrequently: true }); }; }"
+                told.addUserScript(WKUserScript(source: memory, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            }
             guard let first = env["WRAPPED_E2E_FIRST"].flatMap({ try? String(contentsOfFile: $0, encoding: .utf8) }) else {
                 return
             }
@@ -264,7 +269,7 @@ import WebKit
 #else
     enum Tests {
         static let on = false, visible = false, macOS: String? = nil, photos: String? = nil, downloads: URL? = nil,
-            library: URL? = nil, photo: Data? = nil, cards: [CNContact]? = nil
+            library: URL? = nil, cards: [CNContact]? = nil
         static func allowContacts() -> Bool { false }
         static func stops() -> Bool { false }
         @MainActor static func pick(_ p: NSOpenPanel, _ app: AppDelegate) -> Bool { false }

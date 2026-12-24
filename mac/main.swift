@@ -3,7 +3,6 @@ import Contacts
 import ImageIO
 import OpenDirectory
 import Photos
-import PhotosUI
 import SQLite3
 import UniformTypeIdentifiers
 import WebKit
@@ -103,10 +102,10 @@ enum Faces {
         }
         return odd * 50 > all || edges * 5 > all || letters * 40 < all
     }
-    /// The reader: the photo they chose, else the one of their Apple Account, else the one on their own card in Contacts,
-    /// else the picture of this Mac account, unless it is one of Apple's own: a dartboard is not a face.
+    /// The reader: the photo of their Apple Account, else the one on their own card in Contacts, else the picture of this Mac
+    /// account, unless it is one of Apple's own: a dartboard is not a face.
     static func me() -> Data? {
-        if let chosen = Own.read(Own.chosen) { return chosen }
+        Own.forget("chosen.jpg")  // earlier versions let the reader choose one
         if let photo = account() {
             Own.keep(photo, Own.found)
             return photo
@@ -129,10 +128,9 @@ enum Faces {
     }
 }
 
-/// What the app remembers, in its own folder: the photo of the reader, the one they chose or a copy of the one that was
-/// found, and the people they turned off.
+/// What the app remembers, in its own folder: a copy of the photo of the reader that was found, and the people they turned off.
 enum Own {
-    static let chosen = "chosen.jpg", found = "account.png"
+    static let found = "account.png"
     private static let people = "off.json"
     private static let folder: URL? = {
         if Tests.on { return Tests.downloads?.appendingPathComponent("own") }
@@ -160,6 +158,7 @@ enum Own {
         set { if newValue != off { keep(json(newValue), people) } }
     }
     static func read(_ name: String) -> Data? { folder.flatMap { Seal.read($0.appendingPathComponent(name)) } }
+    static func forget(_ name: String) { if let folder { Seal.clear(folder.appendingPathComponent(name).path) } }
     static func keep(_ data: Data, _ name: String) {
         guard let folder, data != read(name) else { return }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -655,7 +654,7 @@ final class TopStrip: NSView {  // drags the window and shows its buttons
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler, NSMenuItemValidation,
-    NSSharingServicePickerDelegate, NSSharingServiceDelegate, NSOpenSavePanelDelegate, PHPickerViewControllerDelegate
+    NSSharingServicePickerDelegate, NSSharingServiceDelegate, NSOpenSavePanelDelegate
 {
     static let screen = NSSize(width: 402, height: 874)
     var window: ScreenWindow!
@@ -800,7 +799,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if body["move"] != nil, !Tests.on { Place.move() }
         if body["openSettings"] != nil, !Tests.on { Access.openSettings() }
         if body["chooseFolder"] != nil { chooseFolder() }
-        if body["choosePhoto"] != nil { choosePhoto() }
         if let off = body["off"] as? [String] {
             Own.off = off
             tell()
@@ -820,7 +818,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             x: n("x"), y: web.isFlipped ? n("y") : web.bounds.height - n("y") - n("h"), width: max(1, n("w")),
             height: max(1, n("h")))
         if let to = body["card"] as? String, let name = safe(body["name"]) {
-            sendCard(to, box.appendingPathComponent(name), rect)
+            sendCard(to, box.appendingPathComponent(name), body["text"] as? String, rect)
         }
         if let names = body["share"] as? [Any] {
             let urls = names.compactMap(safe).map(box.appendingPathComponent).filter {
@@ -870,38 +868,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                 NSLocalizedRecoverySuggestionErrorKey: "Click Cancel and choose the folder again. It opens in the right place.",
             ])
     }
-    /// A photo of the reader, from the picker of macOS: it shows their library, and the app gets only the one they click.
-    /// No permission is needed.
-    private var choosing: NSWindow?
-    func choosePhoto() {
-        if Tests.on { return keep(Tests.photo) }
-        guard choosing == nil else { return }
-        var what = PHPickerConfiguration()
-        what.filter = .images
-        let picker = PHPickerViewController(configuration: what)
-        let sheet = NSWindow(contentViewController: picker)
-        picker.delegate = self
-        sheet.setContentSize(NSSize(width: 720, height: 540))
-        choosing = sheet
-        window.beginSheet(sheet)
-    }
-    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
-        if let choosing { window.endSheet(choosing) }
-        choosing = nil
-        _ = results.first?.itemProvider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
-            DispatchQueue.main.async { self.keep(data) }
-        }
-    }
-    private func keep(_ photo: Data?) {
-        guard let photo, let source = CGImageSourceCreateWithData(photo as CFData, nil), let small = jpeg(source, side: 640)
-        else { return }
-        Own.keep(small, Own.chosen)
-        web.evaluateJavaScript("window.__wrapped.newPhoto?.()")
-    }
     var picker: NSSharingServicePicker?, drop: NSSharingService?  // they stay as long as their windows need them
     /// The card of the year: into Photos, onto the clipboard, to a phone by AirDrop, or to the share menu. Every way gives
     /// the page an answer.
-    func sendCard(_ to: String, _ url: URL, _ rect: NSRect) {
+    func sendCard(_ to: String, _ url: URL, _ text: String?, _ rect: NSRect) {
         func said(_ what: String) {
             DispatchQueue.main.async { self.web.evaluateJavaScript("window.__wrapped.cardSaid?.('\(what)', '\(to)')") }
         }
@@ -932,8 +902,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             // a test leaves the clipboard of this Mac alone
             let board = Tests.on ? NSPasteboard(name: .init("wrapped-e2e")) : .general
             guard let data = try? Seal.open(url, O_RDONLY)?.readToEnd() else { return said("failed") }
+            let item = NSPasteboardItem()
+            // picture and text in one: of two apart, some apps take only the picture. The forms after it are for a field
+            // that knows no other
+            if let text {
+                let file = FileWrapper(regularFileWithContents: data)
+                file.preferredFilename = url.lastPathComponent
+                let both = NSMutableAttributedString(attachment: NSTextAttachment(fileWrapper: file))
+                both.append(NSAttributedString(string: "\n" + text))
+                if let rich = both.rtfd(from: NSRange(location: 0, length: both.length)) {
+                    item.setData(rich, forType: .init("com.apple.flat-rtfd"))
+                }
+            }
+            item.setData(data, forType: .png)
+            if let text { item.setString(text, forType: .string) }
             board.clearContents()
-            said(board.setData(data, forType: .png) ? "copied" : "failed")
+            said(board.writeObjects([item]) ? "copied" : "failed")
         case "instagram":  // its stories open only on a phone
             if Tests.on { return said("airdrop") }
             guard let drop = NSSharingService(named: .sendViaAirDrop), drop.canPerform(withItems: [url]) else {

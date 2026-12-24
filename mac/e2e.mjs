@@ -389,8 +389,17 @@ const strip = (w) => {
     out.place = await post({ place: ${JSON.stringify([shut, home])}, app: ${JSON.stringify(from)} }); out.held = await post({ place: ${JSON.stringify([held, home])}, app: ${JSON.stringify(newer)} }); out.newer = await post({ place: ${JSON.stringify([shut, home])}, app: ${JSON.stringify(newer)} });
     out.opens = [asked()]; click(200, 300); out.opens.push(asked()); document.querySelector("#way button").click(); out.opens.push(asked()); await sleep(50); out.after = way(); out.dot = document.querySelector("#openMine").classList.contains("unread");
     await until(() => W.state === "story" && W.wrap, 20000); out.started = true; out.total = W.wrap.total; await settle(); out.typed = W.player.asking?.text; out.then = [...document.querySelectorAll(".th-log li")].map((x) => x.textContent); W.player.press(); run(0.6); await settle(); out.first = [...document.querySelectorAll(".th-log li")].map((x) => x.textContent); out.app = await access(); out.kept = localStorage.getItem("wrapped.asked"); localStorage.removeItem("wrapped.asked");`,
-    { after: () => spawnSync("sh", ["-c", `(sleep 9; chmod 644 '${locked}') >/dev/null 2>&1 &`]) },
-  );
+    {
+      after: () => {
+        const asked = join(OUT, "access/ask.png");
+        rmSync(asked, { force: true });
+        spawnSync("sh", [
+          "-c",
+          `(for i in $(seq 200); do [ -e '${asked}' ] && break; sleep 0.5; done; sleep 5; chmod 644 '${locked}') >/dev/null 2>&1 &`,
+        ]);
+      },
+    },
+  ); // the access comes five seconds after the question stands there, also on a slow Mac
   if (g) {
     const there = join(home, "imsg wrapped.app");
     check(
@@ -866,8 +875,9 @@ if (wanted("big")) {
   results.big.messages = g.total;
 }
 
-// 4b. The photo of the reader on the card and at the top of the chat. System Settings keeps it in a folder inside its caches. The
-// app keeps a copy, for the day when macOS empties them. Nobody has one: initials with a plus, and a click on them chooses one.
+// 4b. The photo of the reader on the card and at the top of the chat. System Settings keeps it in a folder inside its
+// caches. The app keeps a copy, for the day when macOS empties them. Nobody has one: initials. The reader cannot choose
+// one, and one that an earlier version let them choose is deleted.
 if (wanted("photo")) {
   const lib = join(TMP, "Library");
   const box = (name) => join(lib, `Containers/${name}/Data/Library/Caches/${name}`);
@@ -886,22 +896,18 @@ if (wanted("photo")) {
   writeFileSync(join(box("com.apple.systempreferences.AppleIDSettings"), "AAProfilePicture_broken.png"), "not a picture");
   // the newest files are broken, or not a photo
   writeFileSync(join(box("com.apple.systempreferences.AppleIDSettings"), "AAProfilePicture_initials.png"), INITIALS);
-  const LOOK = `const bytes = async () => fetch("/api/face/me").then((r) => r.arrayBuffer()).then((b) => b.byteLength, () => 0), button = () => { const b = document.querySelector(".cme"); return b && [b.classList.contains("none"), b.getAttribute("aria-label")]; }, look = async (name) => { out[name] = { bytes: await bytes(), button: button(), top: !!W.player.thread.o.me?.photo, list: document.querySelector("#openMine .avatar").classList.contains("face"), said: W.player.thread.o.me?.initials }; await snap(name + ".png"); };
-    document.querySelector("#openMine").click(); await until(() => W.state === "story" && W.wrap); W.command("card"); await until(() => W.card && button()); await sleep(700); await look("card");`;
+  const LOOK = `const bytes = async () => fetch("/api/face/me").then((r) => r.arrayBuffer()).then((b) => b.byteLength, () => 0), face = async () => { const c = document.createElement("canvas"), x = c.getContext("2d"), im = document.querySelector("#cardShot img"); c.width = 1080; c.height = 1920; x.drawImage(im, 0, 0); const [r, g, b] = x.getImageData(944, 253, 1, 1).data; return Math.max(r, g, b) - Math.min(r, g, b) > 8; }, look = async (name) => { out[name] = { bytes: await bytes(), face: await face(), buttons: document.querySelectorAll("#cardShot button").length, top: !!W.player.thread.o.me?.photo, list: document.querySelector("#openMine .avatar").classList.contains("face"), said: W.player.thread.o.me?.initials }; await snap(name + ".png"); };
+    document.querySelector("#openMine").click(); await until(() => W.state === "story" && W.wrap); W.command("card"); await until(() => W.card && document.querySelector("#cardShot img")); await sleep(700); await look("card");`;
   const g = scene(
     "photo",
     fx,
-    `${LOOK} [...document.querySelectorAll("#cardNote button")][0].click(); await until(() => W.card && !W.card.names); out.off = button();`,
+    `${LOOK} [...document.querySelectorAll("#cardNote button")][0].click(); await until(() => W.card && !W.card.names); out.off = await face();`,
     { env: { WRAPPED_E2E_LIBRARY: lib } },
   );
   check(
     "photo",
     "the photo of the Apple Account stands on the card, at the top of the chat and in the list, and goes away with the names",
-    g.card?.bytes > 5000 &&
-      g.card.top &&
-      g.card.list &&
-      JSON.stringify(g.card.button) === '[false,"Change your photo"]' &&
-      g.off === null,
+    g.card?.bytes > 5000 && g.card.top && g.card.list && g.card.face && g.off === false,
     g,
   );
   check(
@@ -920,7 +926,7 @@ if (wanted("photo")) {
   check(
     "photo",
     "macOS has emptied the caches: the photo is still there",
-    k.card?.bytes === g.card?.bytes && k.card.top && k.card.list,
+    k.card?.bytes > 5000 && k.card.bytes === g.card?.bytes && k.card.face && k.card.top && k.card.list,
     [k.card, k.error],
   );
   mkdirSync(box("com.apple.systempreferences"), { recursive: true });
@@ -930,31 +936,19 @@ if (wanted("photo")) {
     join(own("photo-none"), "account.png"),
   ])
     writeFileSync(f, INITIALS); // an older version kept a copy of them
-  const n = scene(
-    "photo-none",
-    fx,
-    `${LOOK} document.querySelector(".cme").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })); await until(() => button()?.[0] === false, 10000); await sleep(400); await look("chosen"); document.querySelector("#cardX").click(); W.player.dirty = true; W.player.step(0); await snap("chat.png");`,
-    { env: { WRAPPED_E2E_LIBRARY: lib, WRAPPED_E2E_PHOTO: join(pictures, "theo.jpg") } },
-  );
+  copyFileSync(join(pictures, "theo.jpg"), join(own("photo-none"), "chosen.jpg"));
+  const n = scene("photo-none", fx, LOOK, { env: { WRAPPED_E2E_LIBRARY: lib } });
   check(
     "photo",
-    "nobody has a photo: the initials stand there, with a button to add one",
-    n.card?.bytes === 0 &&
-      !n.card.top &&
-      !n.card.list &&
-      n.card.said === "AK" &&
-      JSON.stringify(n.card.button) === '[true,"Add your photo"]',
+    "nobody has a photo: the initials stand there",
+    n.card?.bytes === 0 && !n.card.face && !n.card.top && !n.card.list && n.card.said === "AK",
     [n.card, n.error],
   );
   check(
     "photo",
-    "a click on it chooses one, and it is on the card, at the top and in the list, and in the app's own folder",
-    n.chosen?.bytes > 5000 &&
-      n.chosen.top &&
-      n.chosen.list &&
-      JSON.stringify(n.chosen.button) === '[false,"Change your photo"]' &&
-      existsSync(join(own("photo-none"), "chosen.jpg")),
-    [n.chosen, n.error],
+    "the photo is no button, and one that was chosen in an earlier version is deleted",
+    [g, k, n].every((x) => x.card?.buttons === 0) && !existsSync(join(own("photo-none"), "chosen.jpg")),
+    readdirSync(own("photo-none")),
   );
 }
 
@@ -1444,14 +1438,14 @@ if (wanted("thin")) {
     `
     const said = new Set(), draw = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { said.add(String(t)); return draw.call(this, t, ...a); };
     await dark(true); document.querySelector("#openMine").click(); await until(() => W.state === "story" && W.wrap); W.player.pause(true); await sleep(100); said.clear();
-    const shown = async (name) => { const img = document.querySelector("#cardShot img"), b = await (await fetch(img.src)).blob(), im = await createImageBitmap(b), c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const x = c.getContext("2d"); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; let holes = 0; for (let i = 3; i < d.length; i += 4) if (d[i] !== 255) holes++; await save(name, await blobURL(b)); return { w: im.width, h: im.height, holes, corner: d[0], me: [0, 1, 2].some((i) => d[(253 * c.width + 944) * 4 + i] !== d[i]) }; }; // me: something stands where the reader's photo goes
+    const shown = async (name) => { const img = document.querySelector("#cardShot img"), b = await (await fetch(img.src)).blob(), im = await createImageBitmap(b), c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const x = c.getContext("2d"); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; let holes = 0, thin = 255; for (let i = 3; i < d.length; i += 4) { if (d[i] < 250) holes++; if (d[i] < thin) thin = d[i]; } /* drawn in plain memory, a round edge can come out a little below 255, and nobody sees that */ await save(name, await blobURL(b)); return { w: im.width, h: im.height, holes, thin, corner: d[0], me: [0, 1, 2].some((i) => d[(253 * c.width + 944) * 4 + i] !== d[i]) }; }; // me: something stands where the reader's photo goes
     const next = async (press) => { const old = document.querySelector("#cardShot img")?.src; press(); await until(() => document.querySelector("#cardShot img") && document.querySelector("#cardShot img").src !== old, 20000); await sleep(50); };
     await next(() => W.command("card")); out.first = { ...W.card, ...await shown("card-dark.png") }; out.names = [...said]; await snap("screen-dark.png"); said.clear();
     await next(() => document.querySelector("#cardNote button").click()); out.off = { ...W.card, ...await shown("card-no-names.png") }; out.offSaid = [...said];
     await next(() => document.querySelector("#cardMode").click()); out.light = { ...W.card, ...await shown("card-light.png") }; await snap("screen-light.png");
     // Every way out says what happened, and somebody who clicks again before the answer does not send twice. Then the line about the names is back.
     const bridge = window.webkit.messageHandlers.wrapped, real = bridge.postMessage.bind(bridge), note = () => document.querySelector("#cardNote").textContent; out.posted = []; Object.defineProperty(bridge, "postMessage", { configurable: true, value: (m) => { if (m.card) out.posted.push([m.card, m.name, m.box]); return real(m); } });
-    const way = (to) => document.querySelector('[data-to="' + to + '"]'); out.notes = []; for (const to of ["save", "copy", "instagram"]) { way(to).click(); way(to).click(); await sleep(400); out.notes.push(note()); }
+    const way = (to) => document.querySelector('[data-to="' + to + '"]'); out.notes = []; for (const to of ["save", "instagram", "copy"]) { way(to).click(); way(to).click(); await sleep(400); out.notes.push(note()); }
     way("more").click(); await sleep(400); out.back = [note()]; const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 8000 ? 30 : ms, ...a); way("copy").click(); await sleep(400); window.setTimeout = later; out.back.push(note());
     // Keys: Tab goes through every button of the card and stays in it, and each has a name.
     const key = (key, o) => document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...o })), named = (b) => b.getAttribute("aria-label") ?? b.textContent.trim(), here = () => [...document.querySelectorAll("#card button")].filter((b) => b.offsetParent).map(named); document.querySelector("#card").focus(); out.tab = [here(), here().map(() => { key("Tab"); return named(document.activeElement); })];
@@ -1512,10 +1506,10 @@ if (wanted("thin")) {
       "card",
       "every way out says what happened, sends once, and gives the way to the names back",
       JSON.stringify(g.notes) ===
-        JSON.stringify(["Saved to Photos.", "Copied.", "Send it to your iPhone, then post it from there."]) &&
+        JSON.stringify(["Saved to Photos.", "Send it to your iPhone, then post it from there.", "Copied."]) &&
         JSON.stringify(g.posted) ===
           JSON.stringify(
-            ["save", "copy", "instagram", "more", "copy"].map((to, i) => [to, `my-${now.getFullYear()}.png`, i + 1]),
+            ["save", "instagram", "copy", "more", "copy"].map((to, i) => [to, `my-${now.getFullYear()}.png`, i + 1]),
           ) &&
         g.back?.every((t) => t === "Names and photos are off. Turn on"),
       [g.notes, g.posted, g.back, g.error],
@@ -1526,16 +1520,25 @@ if (wanted("thin")) {
       "-l",
       "JavaScript",
       "-e",
-      `ObjC.import("AppKit"); const b = $.NSPasteboard.pasteboardWithName("wrapped-e2e"), d = b.dataForType("public.png"), i = $.NSBitmapImageRep.imageRepsWithPasteboard(b).objectAtIndex(0); d.writeToFileAtomically(${JSON.stringify(join(OUT, "card/pasted.png"))}, true); [ObjC.deepUnwrap(b.types).join(), i.pixelsWide, i.pixelsHigh].join(" ")`,
+      `ObjC.import("AppKit"); const b = $.NSPasteboard.pasteboardWithName("wrapped-e2e"), d = b.dataForType("public.png"), i = $.NSBitmapImageRep.imageRepsWithPasteboard(b).objectAtIndex(0), both = $.NSAttributedString.alloc.initWithRTFDDocumentAttributes(b.dataForType("com.apple.flat-rtfd"), null); d.writeToFileAtomically(${JSON.stringify(join(OUT, "card/pasted.png"))}, true); [ObjC.deepUnwrap(b.types).join(), i.pixelsWide, i.pixelsHigh, ObjC.unwrap(b.stringForType("public.utf8-plain-text"))].join(" ") + "|" + ObjC.unwrap(b.pasteboardItems).map((x) => ObjC.deepUnwrap(x.types).join()).join("+") + "|" + both.attributeAtIndexEffectiveRange("NSAttachment", 0, null).fileWrapper.regularFileContents.isEqualToData(d) + "|" + ObjC.unwrap(both.string)`,
     ])
       .stdout.toString()
       .trim();
     check(
       "card",
-      "what was copied can be pasted as the whole picture",
-      /public\.png.* 1080 1920$/.test(pasted) &&
+      "what was copied can be pasted as the whole picture as the text with the link, and as both in one",
+      /public\.png/.test(pasted) &&
+        pasted.endsWith(
+          ` 1080 1920 This is my ${now.getFullYear()} imsg wrapped! get yours here: https://imsgwrapped.com|com.apple.flat-rtfd,public.png,public.utf8-plain-text|true|\ufffc\nThis is my ${now.getFullYear()} imsg wrapped! get yours here: https://imsgwrapped.com`,
+        ) &&
         readFileSync(join(OUT, "card/pasted.png")).equals(readFileSync(join(OUT, "card/card-light.png"))),
       pasted,
+    );
+    check(
+      "card",
+      "the ways out are Save photo, Instagram, Copy link and More, in this order",
+      g.tab?.[0].slice(-4).join() === "Save photo,Instagram,Copy link,More",
+      g.tab,
     );
     check(
       "card",

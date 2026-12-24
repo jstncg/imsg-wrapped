@@ -527,32 +527,6 @@ body:not([data-native="mac"]) .details::after {
   height: 100%;
   display: block;
 }
-/* The reader's photo on it, to choose another one. The plus is only here, never in the picture. */
-.cme {
-  position: absolute;
-  border-radius: 50%;
-}
-.cme::before {
-  content: "";
-  position: absolute;
-  inset: -8px;
-}
-.cme.none::after {
-  content: "";
-  position: absolute;
-  right: -5px;
-  bottom: -4px;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  border: 2px solid var(--bg);
-  background: var(--acc)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15' stroke='%23fff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7.500 4v7M4 7.500h7'/%3E%3C/svg%3E")
-    center/15px;
-}
-.cme:active {
-  opacity: 0.7;
-}
 #card:focus-visible {
   outline: none;
 }

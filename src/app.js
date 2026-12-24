@@ -4,7 +4,7 @@ import { Player } from "./player.js";
 import { soften, statusBar } from "./thread.js";
 import { slideImage, threadVideo, canMakeVideo, HIDDEN } from "./share.js";
 import { answer } from "./worker.js";
-import { cardImage } from "./card.js";
+import { cardImage, DOMAIN } from "./card.js";
 import { sampleFaces, sampleMessages, sampleStickers, sampleNow, sampleYear } from "./sample.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -788,7 +788,7 @@ function setupThread() {
       if (!again) firstHit = hit;
       if (
         (again && (hit !== firstHit || hit.closest("#card, #compose"))) ||
-        (e.detail && hit.closest(".cto, .cme") && performance.now() - (card?.since ?? -1e9) < 500)
+        (e.detail && hit.closest(".cto") && performance.now() - (card?.since ?? -1e9) < 500)
       ) {
         e.stopImmediatePropagation();
         e.preventDefault();
@@ -928,7 +928,6 @@ async function pictures(which, onProgress = () => {}) {
 Object.assign(window.__wrapped, {
   openCard,
   cardSaid,
-  newPhoto: loadSelf, // newPhoto: the reader has chosen one
   shareImage: async (i = window.__wrapped.slide, o = look()) => slideImage(await storyScript(o.dark), i, o),
   shareVideo: async (o = {}) => threadVideo(await storyScript(o.dark), { ...look(), pace: 0.55, ...o }),
 });
@@ -1089,14 +1088,12 @@ const onCard = () => ({
 function shotOf({ dark, names }) {
   const key = `${dark} ${names}`;
   if (shots.has(key)) return shots.get(key);
-  const s = { img: null, blob: null, me: null };
+  const s = { img: null, blob: null };
   const img = new Image();
-  const log = [];
   img.alt = "Your year as a card";
-  shots.set(key, s); // me: where the reader's photo stands on it, or their initials
+  shots.set(key, s);
   s.ready = (async () => {
-    s.blob = await cardImage(onCard(), { dark, names, face, me: isSample ? "" : selfName, log });
-    s.me = log.find((x) => x.id === "me") ?? null;
+    s.blob = await cardImage(onCard(), { dark, names, face, me: isSample ? "" : selfName });
     img.src = s.url = URL.createObjectURL(s.blob);
     await img.decode().catch(() => {});
     s.img = img;
@@ -1138,7 +1135,7 @@ async function openCard(change = {}, from = null) {
   if (!box.contains(document.activeElement)) box.focus({ preventScroll: true });
   const show = (s) => {
     now.blob = s.blob;
-    shot.replaceChildren(s.img, ...(nativeMac && !isSample && s.me ? [photoButton(s.me)] : []));
+    shot.replaceChildren(s.img);
     for (const b of buttons) b.disabled = false;
     cardNames();
     window.__wrapped.card = { dark: now.dark, names: now.names, size: s.blob.size };
@@ -1162,24 +1159,6 @@ async function openCard(change = {}, from = null) {
   if (card !== now) return;
   if (s) show(s);
   else $("#cardNote").textContent = SAID.failed;
-}
-/**
- * The reader's photo on the large card is a button: a click chooses another one. Without a photo it has a small plus,
- * which is not in the picture.
- */
-function photoButton(at) {
-  const b = make("button", self?.photo ? "cme" : "cme none");
-  b.type = "button";
-  b.setAttribute("aria-label", self?.photo ? "Change your photo" : "Add your photo");
-  for (const [k, v] of Object.entries({
-    left: at.x0 / 1080,
-    top: at.y0 / 1920,
-    width: (at.x1 - at.x0) / 1080,
-    height: (at.y1 - at.y0) / 1920,
-  }))
-    b.style.setProperty(k, `${v * 100}%`);
-  b.addEventListener("click", () => nativeMac.postMessage({ choosePhoto: true }));
-  return b;
 }
 /** What the line under the card says when nothing just happened: whether names are on it, and the way to change that. */
 function cardNames() {
@@ -1340,13 +1319,19 @@ const sending = new Set();
 let saidFor = 0;
 async function sendCard(to) {
   const blob = card?.blob;
+  const text = `This is my ${wrap?.year} imsg wrapped! get yours here: https://${DOMAIN}`;
   if (!blob || sending.has(to)) return;
   const file = new File([blob], `my-${wrap.year}.png`, { type: "image/png" });
   sending.add(to);
-  if (nativeMac) return handOver([file], $(`[data-to=${to}]`), { card: to, name: file.name }).catch(() => cardSaid("failed", to));
+  if (nativeMac)
+    return handOver([file], $(`[data-to=${to}]`), { card: to, name: file.name, ...(to === "copy" && { text }) }).catch(() =>
+      cardSaid("failed", to),
+    );
   try {
     if (to === "copy") {
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": blob, "text/plain": new Blob([text], { type: "text/plain" }) }),
+      ]);
       return cardSaid("copied", to);
     }
     if (to === "more") {
