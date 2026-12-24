@@ -157,12 +157,12 @@ enum Seal {
 
     // MARK: Another program
 
-    /// Starts this program once more with a word behind it, and waits for its answer. It is the only program that the app
-    /// starts. A child may read what its parent may, so it is told to stand on its own: macOS gives the permission to the
-    /// real one, and nothing to another program that somebody put in its place.
-    static func askAnew(_ word: String) -> Int32? {
+    /// Starts a program and waits for its answer. The app starts others only here. A child may read what its parent may, so
+    /// it is told to stand on its own: when the app starts itself, macOS gives the permission to the real one, and nothing
+    /// to another program that somebody put in its place.
+    static func run(_ program: String, _ words: [String]) -> Int32? {
         typealias Disclaim = @convention(c) (UnsafeMutablePointer<posix_spawnattr_t?>, Int32) -> Int32
-        guard let program = Bundle.main.executablePath,
+        guard
             let disclaim = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_spawnattrs_setdisclaim").map({
                 unsafeBitCast($0, to: Disclaim.self)
             })
@@ -179,7 +179,7 @@ enum Seal {
         }
         posix_spawnattr_setflags(&how, Int16(POSIX_SPAWN_CLOEXEC_DEFAULT))  // it gets no open file of the app
         for one in 0...2 { posix_spawn_file_actions_addopen(&files, Int32(one), "/dev/null", O_RDWR, 0) }
-        var words = [strdup(program), strdup(word), nil]
+        var words = ([program] + words).map { strdup($0) } + [nil]
         var variables: [UnsafeMutablePointer<CChar>?] = [nil]
         defer { words.forEach { free($0) } }
         guard disclaim(&how, 1) == 0, posix_spawn(&pid, program, &files, &how, &words, &variables) == 0 else { return nil }

@@ -110,7 +110,9 @@ import WebKit
                         ["settings": Access.settings, "questions": Tests.questions, "panel": Tests.panel, "stops": Tests.breaks],
                         nil)
                 }
-                if body["alone"] != nil { return replyHandler(Int(Seal.askAnew("--alone") ?? -1), nil) }
+                if body["alone"] != nil {
+                    return replyHandler(Int(Bundle.main.executablePath.flatMap { Seal.run($0, ["--alone"]) } ?? -1), nil)
+                }
                 if let path = body["opens"] as? String {
                     return replyHandler((try? ChatDB.open(path)).map { sqlite3_close($0) } != nil, nil)
                 }
@@ -183,7 +185,7 @@ import WebKit
             return out
         }
 
-        /// "--alone": does macOS hold this process responsible for itself, and not the one that started it (Seal.askAnew)?
+        /// "--alone": does macOS hold this process responsible for itself, and not the one that started it (Seal.run)?
         nonisolated static func answer() {
             guard CommandLine.arguments.contains("--alone") else { return }
             typealias Who = @convention(c) (pid_t) -> pid_t

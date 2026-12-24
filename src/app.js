@@ -343,15 +343,6 @@ function setupNativeMac() {
   }); // System Settings may have loaded the photo of the Apple Account in the meantime
   go("list");
   // macOS may quit and reopen the app when the switch is turned on: carry on where the reader left off.
-  const old = store.get("wrapped.off");
-  if (old) {
-    try {
-      keepOff([...new Set([...(window.__off ?? []), ...JSON.parse(old).filter((x) => typeof x === "string")])]);
-    } catch {}
-    localStorage.removeItem("wrapped.off");
-    // an older version kept them in the page. The app does not open the file of that storage: another program could have
-    // prepared it
-  }
   mine = true;
   resetPrefs(); // who was turned off stays off, also in the reading that starts now
   const t0 = performance.now();
@@ -456,6 +447,32 @@ const WAYS = {
 };
 
 /**
+ * For who had this app when it had another id (Moved in mac/main.swift): why their Mac asks again, and what became of the
+ * old permission.
+ */
+const MOVED = {
+  gone: "what you allowed the old one is gone already.",
+  stays: "is imsg wrapped in the list twice? the one that is on is the old one: click it, then \u2212.",
+};
+const moved = (way) => {
+  const old = store.get("wrapped.moved");
+  return !old || !["switch", "folder"].includes(way)
+    ? []
+    : [
+        "hi again. for your Mac i'm a new app now, so please allow the access once more.",
+        ...(way === "folder" ? [] /* macOS keeps a folder that was picked for the old one (seen on 27.3.1) */ : [MOVED[old]]),
+      ];
+};
+/** And right before their year, once: nobody comes back into it without a word. */
+const again = () => {
+  const had = store.get("wrapped.moved");
+  store.set("wrapped.moved", "");
+  return had
+    ? ["did you turn somebody off before? i don't know who any more. click my name at the top and turn them off again."]
+    : [];
+};
+
+/**
  * The reader's own year. With access the thread opens at once with its first line, which needs no number and waits for a
  * click, and the texts are read behind it (since the start of the app, if they could be). A click that comes sooner sees
  * the dots of somebody who types.
@@ -488,13 +505,17 @@ async function openMine(sent) {
   let state = await access();
   if (gone()) return;
   if (!state.open) state = await askAccess(state, { gone, access, say, dots, top, back: asking === "1" });
-  else openThread([{ id: "-hello", items: [...top, ...(asking ? say(["i'm in."]) : [])] }, unread], { endDraft: "", me: self });
+  else
+    openThread([{ id: "-hello", items: [...top, ...say([...(asking ? ["i'm in."] : []), ...again()])] }, unread], {
+      endDraft: "",
+      me: self,
+    });
   if (!state) return; // the reader left
   setState("reading");
   const p = player;
   Object.assign(p.o, { onTap: null });
   if (state.asked) {
-    p.append([{ id: "-hello", items: say(["i'm in."]) }, unread]);
+    p.append([{ id: "-hello", items: say(["i'm in.", ...again()]) }, unread]);
     setState("reading");
   } else if (sent === true && p.asks(1)) {
     p.go(1);
@@ -639,7 +660,7 @@ async function askAccess(state, { gone, access, say, dots, top, back }) {
       const id = `-ask-${state.way}`;
       const still = back && way.still;
       back = false;
-      p.append([{ id, items: say(still || way.ask) }]);
+      p.append([{ id, items: say(still || [...moved(state.way), ...way.ask]) }]);
       ways(way.draft, press(way, id), false, !still);
       setState("access");
     } // back: macOS has opened the app again and the way is still shut. That is said once: the second way has words of its own

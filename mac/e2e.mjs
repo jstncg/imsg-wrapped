@@ -579,6 +579,44 @@ if (wanted("access")) {
     );
   }
 
+  // Somebody had the app when it had another id. What its page stored lies in a made-up ~/Library, as WebKit writes it.
+  {
+    const b = box("moved");
+    const lib = join(TMP, "box", "moved", "Library");
+    const there = join(lib, "WebKit/com.jstncg.wrapped.mac");
+    const store = join(there, "WebsiteData/Default/a/a/LocalStorage");
+    shut(b.folder);
+    mkdirSync(store, { recursive: true });
+    const n = (list, what) => list?.filter((t) => what.test(t)).length;
+    const hex = (text) => Buffer.from(text, "utf16le").toString("hex");
+    execFileSync("sqlite3", [
+      join(store, "localstorage.sqlite3"),
+      `create table ItemTable (key text unique, value blob); insert into ItemTable values ('wrapped.off', x'${hex('["p:Theo Varga"]')}'), ('wrapped.skip', x'${hex('["quick"]')}'), ('wrapped.asked', x'${hex("1")}')`,
+    ]);
+    const g = scene(
+      "access-moved",
+      b,
+      `${STEPS} out.state = W.state; document.querySelector("#openMine").click(); await until(() => W.state === "access"); out.ask = await ask("ask"); await unlock(); await started(); out.stored = [localStorage.getItem("wrapped.moved"), localStorage.getItem("wrapped.off")]; out.ids = W.player.slides.map((s) => s.id); out.text = JSON.stringify(W.player.thread.script); localStorage.clear();`,
+      { env: { WRAPPED_E2E_LIBRARY: lib } },
+    );
+    check(
+      "access",
+      "who had the app with its old id reads why their Mac asks again, once, and what became of the old permission",
+      g.state === "list" &&
+        /: hi again\..*allow the access once more\.$/.test(g.ask?.says[0]) &&
+        /gone already\.$/.test(g.ask.says[1]) &&
+        n(g.ask.says, /locks your texts/) === 1 &&
+        JSON.stringify(g.stored) === '["",null]',
+      [g.state, g.ask, g.stored, g.error],
+    );
+    check(
+      "access",
+      "right before their year they read that the people they turned off are not known any more, and nothing of the old storage is left",
+      n(g.says, /turn them off again\.$/) === 1 && !existsSync(there),
+      [g.says, existsSync(there)],
+    );
+  }
+
   // Started from the download window. A test never moves the app: the answers of the app are made up here, and Place.put
   // is checked above.
   {

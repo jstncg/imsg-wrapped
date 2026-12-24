@@ -6,8 +6,8 @@
 [ -n "${DOORS_TURN:-}" ] || DOORS_TURN=1 exec lockf -k -t 900 /private/tmp/wrapped-doors.lock bash "$0" "$@" # one at a time: two would share the storage of the copy
 set -uo pipefail
 cd "$(dirname "$0")/.."
-NAME="imsg wrapped" ID=com.jstncg.wrapped.mac.doors TEMP="$(cd "$(getconf DARWIN_USER_TEMP_DIR)" && pwd -P)" failed=0
-T="$(mktemp -d "$TEMP/wrapped-doors.XXXXXX")"; forget() { defaults delete $ID; rm -rf ~/Library/{WebKit,Caches,HTTPStorages}/$ID; } >/dev/null 2>&1
+NAME="imsg wrapped" ID=co.ryulabs.imsgwrapped.doors TEMP="$(cd "$(getconf DARWIN_USER_TEMP_DIR)" && pwd -P)" failed=0
+T="$(mktemp -d "$TEMP/wrapped-doors.XXXXXX")"; forget() { defaults delete $ID; rm -rf ~/Library/{WebKit,Caches,HTTPStorages,"Application Support"}/$ID; } >/dev/null 2>&1
 trap 'pkill -f "$T/" 2>/dev/null; rm -rf "$T"; forget' EXIT
 export WRAPPED_QUICK="$TEMP/wrapped-e2e/made" # what mac/e2e.mjs has compiled
 APP="${1:-}"; WRAPPED_TEST=1 bash mac/build.sh "$T/tests" >/dev/null 2>&1 & tests=$!
@@ -33,15 +33,15 @@ int main(int n, char **a) {
 }
 C
 clang -w -o "$T/guard" "$T/guard.c" || exit 1
-BASE="(version 1)(allow default)(deny lsopen)(deny appleevent-send)(deny mach-lookup (global-name-regex #\"[Ff]inder\"))
+BASE="(version 1)(allow default)(deny process-exec (literal \"/usr/bin/tccutil\"))(deny lsopen)(deny appleevent-send)(deny mach-lookup (global-name-regex #\"[Ff]inder\"))
 (deny file-read* (subpath \"$HOME/Library/Messages\") (subpath \"$HOME/Library/Application Support/AddressBook\"))
-(deny file-read* file-write* (regex #\"/Library/(Group Containers/([A-Z0-9]+\\.)?|Application Support/|WebKit/|Preferences/)com\\.jstncg\\.wrapped\\.mac(/|\\.plist|$)\"))"
+(deny file-read* file-write* (regex #\"/Library/(Group Containers/([A-Z0-9]+\\.)?|Application Support/|WebKit/|Preferences/)(com\\.jstncg\\.wrapped\\.mac|co\\.ryulabs\\.imsgwrapped)(/|\\.plist|$)\"))"
 BLIND="$BASE(deny mach-lookup (global-name \"com.apple.windowserver\") (global-name \"com.apple.windowserver.active\"))"
 "$T/guard" "$BLIND" /bin/ls "$HOME/Library/Messages" >/dev/null 2>&1; is "the guard hides the real chats" "$([ $? -ne 0 ] && echo yes)" yes
 # Starts a copy and says what became of it. "runs": it is past its own check, and macOS lists it as an app. "stopped": by its check, or ended by macOS.
 start() { # FOLDER ARGS...
   local at="$1" bin="$1/$NAME.app/Contents/MacOS/$NAME" code; shift
-  [ "$(plutil -extract CFBundleIdentifier raw "$at/$NAME.app/Contents/Info.plist")" != com.jstncg.wrapped.mac ] || { echo "not started: it has the real id"; return; }
+  [ "$(plutil -extract CFBundleIdentifier raw "$at/$NAME.app/Contents/Info.plist")" != co.ryulabs.imsgwrapped ] || { echo "not started: it has the real id"; return; }
   "$T/guard" "$BLIND" ${CHIP:+/usr/bin/arch "-$CHIP"} "$bin" "$@" >/dev/null 2>"$at.said" & local p=$!
   for _ in $(seq 200); do
     grep -q "was changed after it was built" "$at.said" 2>/dev/null && { kill -9 $p 2>/dev/null; wait $p 2>/dev/null; echo stopped; return; }
@@ -72,6 +72,7 @@ bin="$APP/Contents/MacOS/$NAME" chip="$(uname -m)"
 is "it has no word of the tests" "$(strings -arch all "$bin" | grep -E 'WRAPPED_|E2E|test build' | head -3)" ""
 is "it asks macOS for no connection, and writes no log" "$(nm -arch "$chip" -u "$bin" | grep -E 'URLSession|URLConnection|CFNetwork|_CFSocket|_CFStream|_(socket|connect|connectx|sendto|getaddrinfo|gethostbyname)$|_nw_|_NSLog|_os_log|_syslog|_printf$|_puts$|\$ss5print|\$ss10debugPrint')" ""
 is "it starts others in one place only, and there it asks macOS to give them none of its permission" "$(nm -arch "$chip" -u "$bin" | grep -oE '_NSTask|_posix_spawnp|_(system|popen|fork|vfork|execv[a-zP]*)$') $(cat mac/*.swift | grep -c 'disclaim(&how, 1) == 0, posix_spawn(') $(cat mac/*.swift | grep -c 'posix_spawn(')" " 1 1"
+is "and it starts two programs: itself, and the one of macOS that takes a permission back" "$(grep -ohE 'Seal\.run\([^)]*\)' mac/main.swift | sort | tr '\n' ' ')" 'Seal.run("/usr/bin/tccutil", ["reset", "All", old]) Seal.run(program, [probe]) '
 is "it deletes with Seal.clear, which follows no link. Only an older app in Applications goes another way: into the Trash" "$(grep -ohE 'removeItem|trashItem\(at: [a-z]+' mac/*.swift | sort | tr '\n' ' ')" "trashItem(at: to "
 is "only Seal uses the temporary folder" "$(grep -lE 'temporaryDirectory|NSTemporaryDirectory|"/tmp|/var/tmp' mac/*.swift)" "$(printf 'mac/ChatDB.swift\nmac/Seal.swift')" # in ChatDB it stands in a comment
 is "one place opens databases, for reading (ChatDB.open), and another one keeps the cards of Contacts in memory" "$(grep -oE 'sqlite3_open[a-z0-9_]*\([^,]*' mac/*.swift | tr '\n' ' ')" 'mac/ChatDB.swift:sqlite3_open_v2(uri mac/main.swift:sqlite3_open_v2("file:\(inMemory)" '
@@ -139,9 +140,11 @@ fixture() { node --no-warnings --input-type=module -e 'import { makeFixture } fr
 { read -r DB; read -r CARDS; } < <(fixture "$T/chats"); export DB CARDS
 sqlite3 "$DB" "UPDATE message SET text = 'dinner at $TEXT', attributedBody = NULL WHERE ROWID % 50 = 0"; for f in "$CARDS"/AddressBook-v22.abcddb "$CARDS"/Sources/*/AddressBook-v22.abcddb; do [ ! -f "$f" ] || sqlite3 "$f" "UPDATE ZABCDRECORD SET ZLASTNAME = '$WHO' WHERE ZFIRSTNAME IS NOT NULL"; done
 all() { find "$T/chats" -type f ! -name '*-shm' ! -name '*-wal' -exec shasum {} + | LC_ALL=C sort; }; was="$(all)"; touch "$T/start"; since="$(date '+%Y-%m-%d %H:%M:%S')"; logger "imsg wrapped test $HERE"
-story older "localStorage.setItem('wrapped.off', JSON.stringify(['p:Old $WHO', 1])); await sleep(1500);" >/dev/null # an older version kept them in the storage of its page
-is "it reads the made-up year, and somebody is turned off, also one from the storage of an older version" "$(story keeps 'const W = window.__wrapped; document.querySelector("#openMine").click(); await until(() => W.state === "story" && W.wrap, 30000); const old = window.__off.length; document.querySelector(".th-name").click(); await sleep(300);
-    [...document.querySelectorAll("#detailsBody .cell .switch")].filter((s) => s.checked).slice(1, 3).forEach((s) => s.click()); await sleep(1200); await W.shareImage(1); await sleep(900); return [old, window.__off.length > 1, localStorage.getItem("wrapped.off")].join();')" "1,true,"
+story older "localStorage.setItem('wrapped.off', JSON.stringify(['p:Old $WHO'])); await sleep(1500);" >/dev/null # a version with the old id kept them in the storage of its page
+mkdir -p "$T/lib/WebKit"; mv ~/Library/WebKit/$ID "$T/lib/WebKit/com.jstncg.wrapped.mac"
+is "that storage is deleted, and the page hears that it was there" "$(WRAPPED_E2E_LIBRARY="$T/lib" story moved 'return [window.__off.length, localStorage.getItem("wrapped.moved")].join();') $(there "$T/lib/WebKit/com.jstncg.wrapped.mac")" "0,gone not there"
+is "it reads the made-up year, and somebody is turned off" "$(story keeps 'const W = window.__wrapped; document.querySelector("#openMine").click(); await until(() => W.state === "story" && W.wrap, 30000); const old = window.__off.length; document.querySelector(".th-name").click(); await sleep(300);
+    [...document.querySelectorAll("#detailsBody .cell .switch")].filter((s) => s.checked).slice(1, 3).forEach((s) => s.click()); await sleep(1200); await W.shareImage(1); await sleep(900); return [old, window.__off.length > 1, localStorage.getItem("wrapped.off")].join();')" "0,true,"
 own="$T/keeps.out/own/off.json"; is "who is turned off stands in the folder of the app" "$(grep -c "$WHO" "$own" 2>/dev/null)" 1
 is "and stays off at the next start" "$(mkdir -p "$T/next.out/own"; cp "$own" "$T/next.out/own/"; story next 'return window.__off.length')" "$(python3 -c 'import json, sys; print(len(json.load(open(sys.argv[1]))))' "$own" 2>/dev/null)"
 cat > "$T/first.js" <<'JS'

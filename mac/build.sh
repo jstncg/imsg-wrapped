@@ -2,13 +2,14 @@
 # Builds "imsg wrapped.app" from the Swift files here and the page in src/. It needs Xcode and nothing else.
 # Usage: mac/build.sh [folder]      the default is mac/build. WRAPPED_VERSION and WRAPPED_BUILD: the numbers that the app gets
 # WRAPPED_TEST=1 adds the test hooks in Tests.swift, for this kind of Mac only (WRAPPED_CHIP=x86_64: for Intel, which an M chip runs through Rosetta). Never install that build.
+# With another bundle identifier it is another app for macOS, and everybody has to allow the access once more (Moved in main.swift).
 set -euo pipefail
 cd "$(dirname "$0")"
 OUT="${1:-build}"
 NAME="imsg wrapped"
 APP="$OUT/$NAME.app"
 BIN="$APP/Contents/MacOS/$NAME"
-ID=com.jstncg.wrapped.mac HOOKS=() CHIPS=(arm64 x86_64) ONE="${WRAPPED_CHIP:-$(uname -m)}"
+ID=co.ryulabs.imsgwrapped HOOKS=() CHIPS=(arm64 x86_64) ONE="${WRAPPED_CHIP:-$(uname -m)}"
 # A test has an id of its own. With the id of the app it had the same Full Disk Access, and wrote into the choices of the reader (the people and slides they left out).
 [ "${WRAPPED_TEST:-}" != 1 ] || { ID=$ID.check HOOKS=(-D WRAPPED_TEST) CHIPS=("$ONE"); }
 # WRAPPED_QUICK=<folder> is for the tests: only the chip of this Mac, and what is compiled stays there until a Swift file or this script changes.

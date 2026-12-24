@@ -136,11 +136,15 @@ enum Own {
     private static let people = "off.json"
     private static let folder: URL? = {
         if Tests.on { return Tests.downloads?.appendingPathComponent("own") }
+        let support = ChatDB.home.appendingPathComponent("Library/Application Support")
         // every program can read this one, and it is only for a build without a certificate
-        let open = ChatDB.home.appendingPathComponent("Library/Application Support/com.jstncg.wrapped.mac")
+        let open = support.appendingPathComponent(Bundle.main.bundleIdentifier ?? "imsg wrapped")
+        // an older version kept your photo there. Nothing of it comes along: another program could have put something else
+        // in its place
+        if !Place.outside { Seal.clear(support.appendingPathComponent(Moved.old).path) }
         guard let shut = Seal.folder else { return open }
-        // A build without a certificate kept who is turned off in the open one, an older version your photo. Only a list
-        // of names comes along: another program could have put anything there.
+        // A build without a certificate kept who is turned off in the open one. Only a list of names comes along: another
+        // program could have put anything there.
         let new = shut.appendingPathComponent(people)
         if !FileManager.default.fileExists(atPath: new.path), let old = Seal.read(open.appendingPathComponent(people)),
             let names = try? JSONDecoder().decode([String].self, from: old)
@@ -160,6 +164,33 @@ enum Own {
         guard let folder, data != read(name) else { return }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? data.write(to: folder.appendingPathComponent(name), options: .atomic)
+    }
+}
+
+/// The app had another id before, and for macOS it is another app since then: what somebody allowed the old one stays with
+/// the old one. So this one asks once more, and gives the old permission back. Then no older copy of the app can read the
+/// texts any more. That works for Full Disk Access. From macOS 27.3 on a folder is picked instead, and macOS keeps that
+/// one.
+enum Moved {
+    static let old = "com.jstncg.wrapped.mac"
+    private static let done = "old-permission-is-back"
+    /// macOS takes a permission back only as long as it finds the app. So the move into Applications does it before the old
+    /// app goes to the Trash, and each start does it for one that came back.
+    static func giveBack() {
+        if !Tests.on, Seal.run("/usr/bin/tccutil", ["reset", "All", old]) == 0 { Own.keep(Data("yes".utf8), done) }
+    }
+    /// For the page, once, when the old one was used here: "gone", or "stays" when macOS did not find the old app any more.
+    /// The names of the people that were turned off lay in the storage of its page. Every program can write there, so
+    /// nobody reads it: it is deleted, and the page tells the reader to turn them off once more.
+    static func notice() -> String? {
+        guard !Place.outside, let library = Tests.on ? Tests.library : ChatDB.home.appendingPathComponent("Library") else {
+            return nil
+        }
+        giveBack()
+        let there = library.appendingPathComponent("WebKit/\(old)").path
+        guard FileManager.default.fileExists(atPath: there) else { return nil }
+        Seal.clear(there)
+        return Tests.on || Own.read(done) != nil ? "gone" : "stays"
     }
 }
 
@@ -309,7 +340,11 @@ enum Access {
     static func reopenIfGranted() {
         guard !Tests.on, !busy else { return }
         busy = true  // and stays so once access is found, or a slow launch would open two copies
-        if Seal.askAnew(probe) == 0 { DispatchQueue.main.async { reopen() } } else { busy = false }
+        if let program = Bundle.main.executablePath, Seal.run(program, [probe]) == 0 {
+            DispatchQueue.main.async { reopen() }
+        } else {
+            busy = false
+        }
     }
 
     static func reopen() {
@@ -335,12 +370,13 @@ enum Place {
         moving = true
         // An older copy that is open now would stay on the screen beside the new one, and the reader would not know which
         // is which.
-        let older = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").filter {
+        let older = [Bundle.main.bundleIdentifier ?? "", Moved.old].flatMap(NSRunningApplication.runningApplications).filter {
             $0.processIdentifier != getpid()
         }
         older.forEach { $0.terminate() }
         DispatchQueue.global(qos: .userInitiated).async {
             for _ in 0..<30 where older.contains(where: { !$0.isTerminated }) { Thread.sleep(forTimeInterval: 0.1) }
+            Moved.giveBack()
             let own = ChatDB.home.appendingPathComponent("Applications")
             guard let to = put(Bundle.main.bundleURL, into: [URL(fileURLWithPath: "/Applications"), own]) else {
                 // The reader drags it, and Finder asks for the password or says what is wrong. The download window has the
@@ -627,12 +663,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     var files: Files!
     let told = WKUserContentController()
     /// What the page has to know before its first line. Told again after each change, because the page can load once more.
-    func tell() {
+    /// moved: only for its first load.
+    func tell(_ moved: String? = nil) {
         told.removeAllUserScripts()
         told.addUserScript(
             WKUserScript(
-                source: "window.__off = \(String(decoding: json(Own.off), as: UTF8.self))", injectionTime: .atDocumentStart,
-                forMainFrameOnly: true))
+                source:
+                    "window.__off = \(String(decoding: json(Own.off), as: UTF8.self))\(moved.map { "; localStorage.setItem('wrapped.moved', '\($0)')" } ?? "")",
+                injectionTime: .atDocumentStart, forMainFrameOnly: true))
         Tests.before(told)
     }
 
@@ -641,7 +679,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         files = Files()
         let config = WKWebViewConfiguration()
         config.userContentController = told
-        tell()
+        tell(Moved.notice())
         config.setURLSchemeHandler(files, forURLScheme: "wrapped")
         Files.hangUp(config.preferences)
         config.userContentController.add(self, name: "wrapped")
@@ -931,7 +969,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         return s
     }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { Tests.start(web) }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        tell()
+        Tests.start(web)
+    }
 
     // The window shows this page and never another one, and nothing opens in the browser.
     func webView(

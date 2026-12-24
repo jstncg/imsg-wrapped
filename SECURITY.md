@@ -29,7 +29,8 @@ macOS lets this app read your texts, so every program that could steer it would 
 | A copy that was changed after it was signed does not start. When somebody signs it anew, macOS takes it for another app, and it has no permission | `Seal.check` in [`mac/Seal.swift`](mac/Seal.swift) |
 | The page is a part of the signed program, so nobody can put another one in its place | `Seal.page` |
 | It takes no variable, no setting on its command line and no home folder from whoever starts it. It knows one word, `--can-read-messages`, which only answers yes or no | `Seal.check`, and the end of `mac/main.swift` |
-| The only program that it runs in the background is itself, for that answer, and that one gets no permission from it | `Seal.askAnew` |
+| It starts two programs in the background, itself for that answer and `tccutil` of macOS (see below), and neither gets a permission from it | `Seal.run` |
+| The first versions had another app id. This one gives the Full Disk Access of that id back, so that no such version can read the texts any more. macOS does that only as long as it finds the old app. When it does not, the app says how you take the old one out of the list | `Moved` in `mac/main.swift` |
 | In a folder where every program can write, it reads no file that is a link. In the temporary folder it also writes and deletes through none | `Seal.read`, and for the temporary folder `Seal.temporary`, `Seal.open`, `Seal.clear` |
 | It opens databases for reading only, and only in the folders of Messages and Contacts. What SQLite sorts stays in memory | `ChatDB.open` in [`mac/ChatDB.swift`](mac/ChatDB.swift) |
 
@@ -37,7 +38,7 @@ macOS lets this app read your texts, so every program that could steer it would 
 
 | What | Where |
 | --- | --- |
-| The names, phone numbers or mail addresses of the people that you turned off | In the download: a folder in `~/Library/Group Containers` whose name ends with `com.jstncg.wrapped.mac`. From macOS 15 on, macOS asks you before another program may look in there. The first versions kept them in the storage of the page. They go from there at the second start of this one |
+| The names, phone numbers or mail addresses of the people that you turned off | In the download: a folder in `~/Library/Group Containers` whose name ends with `co.ryulabs.imsgwrapped`. From macOS 15 on, macOS asks you before another program may look in there. The first versions, with their old id, kept them in the storage of the page. The first start of this one deletes that storage without reading it, and tells you to turn them off again |
 | A copy of your own photo | The same folder |
 | Which questions you left out, and that you have opened your year. No name is in there | The storage of its page, in `~/Library/WebKit` |
 | Where its window stood | `~/Library/Preferences` |
@@ -45,7 +46,7 @@ macOS lets this app read your texts, so every program that could steer it would 
 
 It reads your texts into memory each time you open it, and forgets them when you quit. It writes no text into a file, a setting, a cache or the log of your Mac. Only what you share or save has them.
 
-**To remove it:** turn it off under Full Disk Access, or Files & Folders and Contacts. Put the app into the Trash. Then delete what has `com.jstncg.wrapped.mac` in its name in `Group Containers`, `Application Support`, `WebKit`, `Caches`, `HTTPStorages` and `Preferences`, all in `~/Library`. macOS keeps folders with that name in `/private/var/folders` too, for its own caches. No text is in them.
+**To remove it:** turn it off under Full Disk Access, or Files & Folders and Contacts. Put the app into the Trash. Then delete what has `co.ryulabs.imsgwrapped` in its name in `Group Containers`, `Application Support`, `WebKit`, `Caches`, `HTTPStorages` and `Preferences`, all in `~/Library`. macOS keeps folders with that name in `/private/var/folders` too, for its own caches. No text is in them.
 
 ## What is not closed
 
@@ -53,9 +54,10 @@ I know of these, and I have no good answer to them yet:
 
 - **Nobody from outside has checked all of this.** The table above has what I found and closed, and `mac/doors.sh` tries it each time. My own last search for more places like these was not finished. If you find one, please [tell me](https://github.com/jstncg/imsg-wrapped/security).
 - **Photos of others are read in the program that may read your texts.** They are the photos of your contacts, those that people share in Messages, stickers, and what stands where macOS keeps the photo of your Apple Account. Every program can put a file there. macOS itself opens the photos for the app, so keep macOS up to date. A broken photo that takes over the app could read your texts.
-- **An old version has the same permission as the new one.** macOS knows an app by its signature, not by its age. The first downloads are older than the code here and do not have the protections above. A program on your Mac could bring one of them along and use it.
+- **An old version has the same permission as the new one.** macOS knows an app by its signature, not by its age. If a hole is found in a version that I signed, a program on your Mac could bring that old version along and use it. The first downloads do not have the protections above, but they had another app id. They can read nothing once their Full Disk Access is gone.
+- **From macOS 27.3 on, the first versions keep the folder that you picked for them.** Their app id was another one, and this version cannot take that folder back. It matters only when you used one of them on macOS 27.3 or newer.
 - **Whoever can use my signing key can make a program that macOS takes for this app.** The same is true for your own certificate, when you build the app with it.
 - **What you share or save is open to every program on your Mac:** in the temporary folder until you quit the app, and in Downloads or Photos for good.
 - **macOS 14 guards no such folder.** There, every program can read your photo and the names of the people that you turned off. It cannot read your texts.
-- **A build without an Apple certificate has no guarded folder** on any macOS. It keeps your photo and the names of the people that you turned off in `~/Library/Application Support/com.jstncg.wrapped.mac`, where every program can read them.
+- **A build without an Apple certificate has no guarded folder** on any macOS. It keeps your photo and the names of the people that you turned off in `~/Library/Application Support/co.ryulabs.imsgwrapped`, where every program can read them.
 - **Rules guess what may be shown.** They keep texts with a code, a password, an illness or a death out of the story, as far as they can tell. A sad or private text in unusual words can slip through on your own screen. In pictures and videos of the story, texts are hidden until you turn them on. The card shows your top word.
